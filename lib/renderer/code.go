@@ -1,6 +1,8 @@
 package renderer
 
 import (
+	"strings"
+
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/renderer/html"
@@ -38,7 +40,7 @@ func (r *ConfluenceCodeBlockHTMLRender) renderConfluenceCodeBlock(w util.BufWrit
 		s = s + `<ac:parameter ac:name="theme">Confluence</ac:parameter>`
 		s = s + `<ac:plain-text-body><![CDATA[`
 		_, _ = w.WriteString(s)
-		r.writeLines(w, source, n)
+		writeCodeLines(w, source, n)
 	} else {
 		s := `]]></ac:plain-text-body></ac:structured-macro>`
 		_, _ = w.WriteString(s)
@@ -46,10 +48,11 @@ func (r *ConfluenceCodeBlockHTMLRender) renderConfluenceCodeBlock(w util.BufWrit
 	return ast.WalkContinue, nil
 }
 
-func (r *ConfluenceCodeBlockHTMLRender) writeLines(w util.BufWriter, source []byte, n ast.Node) {
+func writeCodeLines(w util.BufWriter, source []byte, n ast.Node) {
 	l := n.Lines().Len()
 	for i := 0; i < l; i++ {
 		line := n.Lines().At(i)
-		w.WriteString(string(line.Value(source)))
+		// Split CDATA sections without changing the decoded code.
+		w.WriteString(strings.ReplaceAll(string(line.Value(source)), "]]>", "]]]]><![CDATA[>"))
 	}
 }
